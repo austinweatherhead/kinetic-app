@@ -346,25 +346,20 @@ const SettingsPage = ({ goals, onGoalChange, workoutProgram, onWorkoutChange, fi
 
 // ─── LoginFlow ────────────────────────────────────────────
 const LoginFlow = ({ onLogin, faceIdEnabled }) => {
-  // If Face ID is enabled for returning users, start straight at biometric step.
-  // Otherwise start at phone entry.
   const [step, setStep] = useState(faceIdEnabled ? 'faceid' : 'phone');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [biometryLabel, setBiometryLabel] = useState('Face ID');
   const [faceIdError, setFaceIdError] = useState('');
   const [faceIdSuccess, setFaceIdSuccess] = useState(false);
+  const [pinError, setPinError] = useState(false);
 
   const triggerBiometric = useCallback(async () => {
     setFaceIdError('');
     try {
       const { BiometricAuth, BiometryType } = await import('@aparajita/capacitor-biometric-auth');
       const check = await BiometricAuth.checkBiometry();
-      if (!check.isAvailable) {
-        // No biometry on this device — fall back to PIN
-        setStep('pin');
-        return;
-      }
+      if (!check.isAvailable) { setStep('pin'); return; }
       setBiometryLabel(check.biometryType === BiometryType.touchId ? 'Touch ID' : 'Face ID');
       await BiometricAuth.authenticate({
         reason: 'Verify your identity to access Kinetic',
@@ -372,90 +367,212 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
         iosFallbackTitle: 'Use PIN',
         allowDeviceCredential: false,
       });
-      // ✅ Auth success
       setFaceIdSuccess(true);
-      setTimeout(() => onLogin(), 600);
+      setTimeout(() => onLogin(), 800);
     } catch (err) {
       const code = err?.code ?? '';
-      if (code === 'userCancel' || code === 'systemCancel' || code === 'appCancel') {
-        // User tapped "Use PIN" or cancelled — fall back gracefully
-        setStep('pin');
-      } else if (code === 'biometryNotAvailable' || code === 'biometryNotEnrolled') {
+      if (['userCancel','systemCancel','appCancel','biometryNotAvailable','biometryNotEnrolled'].includes(code)) {
         setStep('pin');
       } else {
-        // Failed auth (wrong face, lockout, etc.) — show error + retry
-        setFaceIdError('Authentication failed. Try again or use PIN.');
+        setFaceIdError('Try again');
       }
     }
   }, [onLogin]);
 
-  // Auto-trigger biometric as soon as the faceid step mounts
   useEffect(() => {
     if (step === 'faceid') triggerBiometric();
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePhoneSubmit = () => { if (phone.length >= 10) setStep('otp'); };
+  const handlePhoneSubmit = () => { if (phone.replace(/\D/g,'').length >= 10) setStep('otp'); };
   const handlePinSubmit = () => {
-    if (pin === '1234' || pin === '2026') {
-      onLogin();
-    } else {
-      setPin('');
-    }
+    if (pin === '1234' || pin === '2026') { onLogin(); }
+    else { setPinError(true); setPin(''); setTimeout(() => setPinError(false), 600); }
   };
 
+  // Ambient orbs background — shared across all steps
+  const Orbs = () => (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+      <motion.div animate={{ x: [0, 30, 0], y: [0, -40, 0], scale: [1, 1.15, 1] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ position: 'absolute', top: '-10%', right: '-15%', width: '340px', height: '340px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(157,0,255,0.25) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+      <motion.div animate={{ x: [0, -25, 0], y: [0, 30, 0], scale: [1, 1.2, 1] }} transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
+        style={{ position: 'absolute', bottom: '10%', left: '-20%', width: '380px', height: '380px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,126,0,0.18) 0%, transparent 70%)', filter: 'blur(50px)' }} />
+      <motion.div animate={{ x: [0, 20, -10, 0], y: [0, -20, 10, 0], scale: [1, 1.1, 0.95, 1] }} transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut', delay: 4 }}
+        style={{ position: 'absolute', top: '40%', left: '30%', width: '260px', height: '260px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,132,255,0.12) 0%, transparent 70%)', filter: 'blur(45px)' }} />
+    </div>
+  );
+
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="glass" style={{ margin: 'auto', padding: '40px 32px', borderRadius: '32px', width: '100%', maxWidth: '340px', display: 'flex', flexDirection: 'column', gap: '24px', textAlign: 'center', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
-      <AnimatePresence mode="wait">
-        {step === 'phone' && (
-          <motion.div key="phone" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div style={{ width: '60px', height: '60px', margin: '0 auto', borderRadius: '50%', boxShadow: '0 0 30px var(--accent-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Target size={30} color="var(--accent-orange)" /></div>
-            <div><h2 className="gradient-text" style={{ fontSize: '28px', margin: 0 }}>Kinetic</h2><p className="metric-label" style={{ fontSize: '10px', marginTop: '4px', opacity: 0.4 }}>Secure Entry</p></div>
-            <input type="tel" placeholder="(555) 000-0000" className="glass" value={phone} onChange={(e) => setPhone(e.target.value)} style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', textAlign: 'center', fontSize: '18px', background: 'rgba(255,255,255,0.03)' }} autoFocus />
-            <button onClick={handlePhoneSubmit} className="glass" style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', background: 'linear-gradient(90deg, var(--accent-orange), var(--accent-purple))', fontWeight: '700' }}>SEND CODE</button>
-          </motion.div>
-        )}
-        {step === 'otp' && (
-          <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div style={{ width: '60px', height: '60px', margin: '0 auto', background: 'rgba(157, 0, 255, 0.2)', borderRadius: '50%', boxShadow: '0 0 30px var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={30} color="var(--accent-purple)" /></div>
-            <div><h2 className="gradient-text" style={{ fontSize: '28px', margin: 0 }}>Verify</h2><p className="metric-label" style={{ fontSize: '10px', marginTop: '4px', opacity: 0.4 }}>Enter the 4-digit code</p></div>
-            <input type="password" placeholder="••••" className="glass" value={pin} onChange={(e) => setPin(e.target.value)} maxLength={4} style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', textAlign: 'center', fontSize: '32px', letterSpacing: '12px', background: 'rgba(255,255,255,0.03)' }} autoFocus />
-            <button onClick={handlePinSubmit} className="glass" style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', background: 'linear-gradient(90deg, var(--accent-purple), var(--accent-orange))', fontWeight: '700' }}>VERIFY</button>
-          </motion.div>
-        )}
-        {step === 'faceid' && (
-          <motion.div key="faceid" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-            <motion.div
-              animate={faceIdSuccess ? { scale: 1.15, borderColor: '#00ff88' } : faceIdError ? { scale: [1, 1.05, 1], borderColor: '#ff4444' } : { scale: [1, 1.06, 1], opacity: [0.6, 1, 0.6] }}
-              transition={faceIdSuccess || faceIdError ? { duration: 0.3 } : { repeat: Infinity, duration: 2 }}
-              style={{ width: '100px', height: '100px', margin: '0 auto', border: '2px solid var(--accent-orange)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <User size={50} color={faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'var(--accent-orange)'} />
-            </motion.div>
-            <div>
-              <h2 className="gradient-text" style={{ fontSize: '24px', margin: 0 }}>{biometryLabel}</h2>
-              <p className="metric-label" style={{ fontSize: '10px', marginTop: '8px', opacity: 0.5 }}>
-                {faceIdSuccess ? 'Verified ✓' : faceIdError ? faceIdError : 'Authenticating…'}
-              </p>
-            </div>
-            {faceIdError && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button onClick={triggerBiometric} className="glass" style={{ padding: '14px', border: 'none', borderRadius: '14px', color: 'white', background: 'linear-gradient(90deg, var(--accent-orange), var(--accent-purple))', fontWeight: '700' }}>TRY AGAIN</button>
-                <button onClick={() => setStep('pin')} style={{ padding: '12px', border: 'none', background: 'none', color: 'rgba(255,255,255,0.4)', fontSize: '12px', cursor: 'pointer' }}>Use PIN instead</button>
+    <div style={{ position: 'fixed', inset: 0, background: '#050505', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '0', overflow: 'hidden', zIndex: 100 }}>
+      <Orbs />
+
+      {/* Top wordmark */}
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }}
+        style={{ padding: '64px 40px 0', position: 'relative', zIndex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'linear-gradient(135deg, var(--accent-orange), var(--accent-purple))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 20px rgba(255,126,0,0.4)' }}>
+            <Target size={18} color="white" />
+          </div>
+          <span style={{ fontSize: '20px', fontWeight: '800', letterSpacing: '-0.5px', color: 'white' }}>Kinetic</span>
+        </div>
+      </motion.div>
+
+      {/* Main content */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 40px', position: 'relative', zIndex: 1 }}>
+        <AnimatePresence mode="wait">
+
+          {/* ── Phone step ── */}
+          {step === 'phone' && (
+            <motion.div key="phone" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: [0.4,0,0.2,1] }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-orange)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>Welcome</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px' }}>What's your<br />number?</h1>
+              <div style={{ position: 'relative', marginBottom: '16px' }}>
+                <input
+                  type="tel" placeholder="+1 (555) 000-0000" value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handlePhoneSubmit()}
+                  style={{ width: '100%', padding: '0 0 20px', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', background: 'none', color: 'white', fontSize: '28px', fontWeight: '600', letterSpacing: '-0.5px', outline: 'none', caretColor: 'var(--accent-orange)' }}
+                  autoFocus
+                />
+                <motion.div animate={{ width: phone.length > 0 ? '100%' : '0%' }} transition={{ duration: 0.4 }}
+                  style={{ position: 'absolute', bottom: 0, left: 0, height: '2px', background: 'linear-gradient(90deg, var(--accent-orange), var(--accent-purple))', borderRadius: '2px' }} />
               </div>
-            )}
-          </motion.div>
+              <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.25)', marginBottom: '48px', letterSpacing: '0.3px' }}>Used only to verify your identity.</p>
+            </motion.div>
+          )}
+
+          {/* ── OTP / PIN step ── */}
+          {(step === 'otp') && (
+            <motion.div key="otp" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: [0.4,0,0.2,1] }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-orange)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>Verify</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '12px' }}>Enter the<br />code.</h1>
+              <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.35)', marginBottom: '48px' }}>Sent to {phone}</p>
+              {/* Dot display */}
+              <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+                {[0,1,2,3].map(i => (
+                  <motion.div key={i}
+                    animate={{ scale: pin.length === i ? 1.2 : 1, background: i < pin.length ? 'white' : 'rgba(255,255,255,0.1)' }}
+                    style={{ width: '20px', height: '20px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.2)' }}
+                  />
+                ))}
+              </div>
+              <input type="password" value={pin} onChange={(e) => { setPin(e.target.value.slice(0,4)); if (e.target.value.length === 4) { setTimeout(() => handlePinSubmit(), 100); } }}
+                maxLength={4} style={{ position: 'absolute', opacity: 0, pointerEvents: 'auto', top: 0, left: 0 }} autoFocus />
+              <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.2)', marginBottom: '48px', letterSpacing: '0.3px' }}>Tap here then type your PIN</p>
+            </motion.div>
+          )}
+
+          {/* ── Face ID step ── */}
+          {step === 'faceid' && (
+            <motion.div key="faceid" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.5, ease: [0.4,0,0.2,1] }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0', textAlign: 'center' }}>
+              {/* Scanner frame */}
+              <div style={{ position: 'relative', width: '180px', height: '180px', marginBottom: '40px' }}>
+                {/* Corner brackets */}
+                {[['0','0','auto','auto'],['0','auto','auto','0'],['auto','0','0','auto'],['auto','auto','0','0']].map((pos, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.08 }}
+                    style={{ position: 'absolute', top: pos[0], right: pos[1], bottom: pos[2], left: pos[3], width: '28px', height: '28px',
+                      borderTop: i < 2 ? `2px solid ${faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'var(--accent-orange)'}` : 'none',
+                      borderBottom: i >= 2 ? `2px solid ${faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'var(--accent-orange)'}` : 'none',
+                      borderLeft: (i === 1 || i === 2) ? `2px solid ${faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'var(--accent-orange)'}` : 'none',
+                      borderRight: (i === 0 || i === 3) ? `2px solid ${faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'var(--accent-orange)'}` : 'none',
+                      transition: 'border-color 0.3s' }} />
+                ))}
+                {/* Scan line */}
+                {!faceIdSuccess && !faceIdError && (
+                  <motion.div animate={{ y: [0, 156, 0] }} transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{ position: 'absolute', top: '12px', left: '12px', right: '12px', height: '2px', background: 'linear-gradient(90deg, transparent, var(--accent-orange), transparent)', boxShadow: '0 0 12px var(--accent-orange)', borderRadius: '2px' }} />
+                )}
+                {/* Center glow */}
+                <motion.div
+                  animate={faceIdSuccess ? { opacity: 1, scale: 1.1 } : faceIdError ? { opacity: 0.6 } : { opacity: [0.2, 0.5, 0.2] }}
+                  transition={faceIdSuccess ? { duration: 0.3 } : { duration: 2, repeat: Infinity }}
+                  style={{ position: 'absolute', inset: '20px', borderRadius: '20px', background: faceIdSuccess ? 'radial-gradient(circle, rgba(0,255,136,0.15) 0%, transparent 70%)' : faceIdError ? 'radial-gradient(circle, rgba(255,68,68,0.15) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(255,126,0,0.1) 0%, transparent 70%)' }} />
+                {/* Face icon */}
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <motion.div animate={faceIdSuccess ? { scale: [1, 1.3, 1], opacity: 1 } : { opacity: [0.4, 0.9, 0.4] }} transition={faceIdSuccess ? { duration: 0.5 } : { duration: 2, repeat: Infinity }}>
+                    <User size={52} color={faceIdSuccess ? '#00ff88' : faceIdError ? '#ff4444' : 'rgba(255,255,255,0.7)'} />
+                  </motion.div>
+                </div>
+              </div>
+
+              <h1 style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1.5px', color: 'white', marginBottom: '12px' }}>
+                {faceIdSuccess ? 'Verified.' : faceIdError ? 'Try again.' : biometryLabel}
+              </h1>
+              <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.3)', marginBottom: '40px' }}>
+                {faceIdSuccess ? 'Welcome back.' : faceIdError ? 'Face not recognized.' : 'Looking for your face…'}
+              </p>
+              {faceIdError && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
+                  <button onClick={triggerBiometric} style={{ padding: '18px', border: 'none', borderRadius: '20px', color: 'white', background: 'linear-gradient(135deg, var(--accent-orange), var(--accent-purple))', fontWeight: '700', fontSize: '14px', letterSpacing: '1px', cursor: 'pointer', boxShadow: '0 8px 30px rgba(255,126,0,0.3)' }}>TRY AGAIN</button>
+                  <button onClick={() => setStep('pin')} style={{ padding: '14px', border: 'none', background: 'none', color: 'rgba(255,255,255,0.3)', fontSize: '13px', cursor: 'pointer' }}>Use PIN instead →</button>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ── PIN fallback step ── */}
+          {step === 'pin' && (
+            <motion.div key="pin" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-purple)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>PIN</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px' }}>Enter your<br />access code.</h1>
+              <div style={{ display: 'flex', gap: '16px', marginBottom: '40px' }}>
+                {[0,1,2,3].map(i => (
+                  <motion.div key={i}
+                    animate={{ scale: pinError ? [1, 1.3, 1] : pin.length === i ? 1.2 : 1, background: pinError ? '#ff4444' : i < pin.length ? 'white' : 'rgba(255,255,255,0.1)' }}
+                    transition={{ duration: pinError ? 0.15 : 0.2 }}
+                    style={{ width: '20px', height: '20px', borderRadius: '50%', border: `1px solid ${pinError ? 'rgba(255,68,68,0.4)' : 'rgba(255,255,255,0.2)'}` }}
+                  />
+                ))}
+              </div>
+              <input type="password" value={pin} onChange={(e) => { const v = e.target.value.slice(0,4); setPin(v); if (v.length === 4) setTimeout(handlePinSubmit, 100); }}
+                maxLength={4} autoFocus style={{ width: '1px', height: '1px', opacity: 0, position: 'absolute' }} />
+              {faceIdEnabled && (
+                <button onClick={() => { setPin(''); setStep('faceid'); }} style={{ padding: '0', border: 'none', background: 'none', color: 'rgba(255,255,255,0.3)', fontSize: '13px', cursor: 'pointer', textAlign: 'left' }}>
+                  ← Use {biometryLabel} instead
+                </button>
+              )}
+            </motion.div>
+          )}
+
+        </AnimatePresence>
+      </div>
+
+      {/* Bottom CTA */}
+      <div style={{ padding: '0 40px 56px', position: 'relative', zIndex: 1 }}>
+        <AnimatePresence mode="wait">
+          {step === 'phone' && (
+            <motion.button key="btn-phone" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ delay: 0.1 }}
+              onClick={handlePhoneSubmit}
+              style={{ width: '100%', padding: '20px', border: 'none', borderRadius: '20px', color: 'white', background: phone.replace(/\D/g,'').length >= 10 ? 'linear-gradient(135deg, var(--accent-orange), var(--accent-purple))' : 'rgba(255,255,255,0.06)', fontWeight: '700', fontSize: '14px', letterSpacing: '2px', cursor: 'pointer', transition: 'background 0.3s', boxShadow: phone.replace(/\D/g,'').length >= 10 ? '0 8px 40px rgba(255,126,0,0.35)' : 'none' }}>
+              CONTINUE →
+            </motion.button>
+          )}
+          {step === 'otp' && (
+            <motion.div key="btn-otp" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <button onClick={handlePinSubmit} style={{ width: '100%', padding: '20px', border: 'none', borderRadius: '20px', color: 'white', background: pin.length === 4 ? 'linear-gradient(135deg, var(--accent-purple), var(--accent-orange))' : 'rgba(255,255,255,0.06)', fontWeight: '700', fontSize: '14px', letterSpacing: '2px', cursor: 'pointer', transition: 'background 0.3s' }}>
+                VERIFY →
+              </button>
+              <button onClick={() => { setPin(''); setStep('phone'); }} style={{ padding: '14px', border: 'none', background: 'none', color: 'rgba(255,255,255,0.25)', fontSize: '13px', cursor: 'pointer' }}>← Back</button>
+            </motion.div>
+          )}
+          {step === 'pin' && !faceIdEnabled && (
+            <motion.button key="btn-pin" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+              onClick={handlePinSubmit}
+              style={{ width: '100%', padding: '20px', border: 'none', borderRadius: '20px', color: 'white', background: pin.length === 4 ? 'linear-gradient(135deg, var(--accent-purple), var(--accent-orange))' : 'rgba(255,255,255,0.06)', fontWeight: '700', fontSize: '14px', letterSpacing: '2px', cursor: 'pointer', transition: 'background 0.3s' }}>
+              UNLOCK →
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        {/* PIN numpad hint for OTP and PIN steps */}
+        {(step === 'otp' || step === 'pin') && (
+          <p style={{ textAlign: 'center', fontSize: '11px', color: 'rgba(255,255,255,0.15)', marginTop: '16px' }}>Tap above then use your keyboard</p>
         )}
-        {step === 'pin' && (
-          <motion.div key="pin" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div style={{ width: '60px', height: '60px', margin: '0 auto', background: 'rgba(157, 0, 255, 0.2)', borderRadius: '50%', boxShadow: '0 0 30px var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={30} color="var(--accent-purple)" /></div>
-            <div><h2 className="gradient-text" style={{ fontSize: '28px', margin: 0 }}>PIN</h2><p className="metric-label" style={{ fontSize: '10px', marginTop: '4px', opacity: 0.4 }}>Enter your 4-digit PIN</p></div>
-            <input type="password" placeholder="••••" className="glass" value={pin} onChange={(e) => setPin(e.target.value)} maxLength={4} style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', textAlign: 'center', fontSize: '32px', letterSpacing: '12px', background: 'rgba(255,255,255,0.03)' }} autoFocus />
-            <button onClick={handlePinSubmit} className="glass" style={{ padding: '16px', border: 'none', borderRadius: '16px', color: 'white', background: 'linear-gradient(90deg, var(--accent-purple), var(--accent-orange))', fontWeight: '700' }}>UNLOCK</button>
-            {faceIdEnabled && <button onClick={() => { setPin(''); setStep('faceid'); }} style={{ padding: '10px', border: 'none', background: 'none', color: 'rgba(255,255,255,0.4)', fontSize: '12px', cursor: 'pointer' }}>Try {biometryLabel} again</button>}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+      </div>
+    </div>
   );
 };
 
@@ -609,7 +726,7 @@ function App() {
   const handleCreativeChange = (key, value) => setCreativeData(prev => ({ ...prev, [key]: value }));
   const handleRefresh = async () => { setIsSyncingFinance(true); await Promise.all([fetchFinanceData(), fetchHealthData()]); setTimeout(() => setIsSyncingFinance(false), 500); };
 
-  if (!isLoggedIn) return (<div className="app-container" style={{ display: 'flex' }}><LoginFlow faceIdEnabled={faceIdEnabled} onLogin={() => { setIsLoggedIn(true); localStorage.setItem('kinetic_auth', 'true'); if (!goals[0].text) setIsNewUser(true); }} setFaceIdEnabled={setFaceIdEnabled} /></div>);
+  if (!isLoggedIn) return (<div style={{ position: 'relative', width: '100%', minHeight: '100vh' }}><LoginFlow faceIdEnabled={faceIdEnabled} onLogin={() => { setIsLoggedIn(true); localStorage.setItem('kinetic_auth', 'true'); if (!goals[0].text) setIsNewUser(true); }} setFaceIdEnabled={setFaceIdEnabled} /></div>);
   if (isNewUser && !hasCompletedOnboarding) return (<div className="app-container" style={{ display: 'flex' }}><OnboardingFlow goals={goals} setGoals={setGoals} setCreativeGoal={setCreativeGoal} setFinanceSheetId={setFinanceSheetId} onComplete={() => { setHasCompletedOnboarding(true); setIsNewUser(false); }} /></div>);
 
   const renderPage = () => {
