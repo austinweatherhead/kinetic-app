@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './App.css';
+import DatePicker from './components/DatePicker';
 import {
   Target, Heart, DollarSign, Music, Settings, User, Moon, Activity, Flame,
   Dumbbell, Wind, Scale, TrendingUp, Droplets, Zap, Clock, Globe, ShieldCheck
@@ -13,7 +14,6 @@ import {
   MASTER_SHEET_ID,
   fetchSpotifyData,
   fetchTikTokData,
-  fetchInstagramData,
 } from './services/kineticData';
 
 // ─── GoalsPage ────────────────────────────────────────────
@@ -201,16 +201,15 @@ const CreativePage = ({ creativeData, onCreativeChange, creativeGoal }) => {
       <div className="metric-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
         {renderMetrics()}
         <div className="card glass highlight" style={{ gridColumn: 'span 2', background: 'linear-gradient(135deg, rgba(88, 101, 242, 0.2), rgba(87, 242, 135, 0.1))', position: 'relative', minHeight: '120px' }}>
-          <div style={{ position: 'absolute', top: '16px', right: '16px', textAlign: 'right' }}><span className="metric-label" style={{ fontSize: '8px', display: 'block', opacity: 0.4 }}>Date</span><input style={{ fontSize: '12px', background: 'none', border: 'none', width: '90px', color: 'var(--accent-orange)', textAlign: 'right', fontWeight: '500' }} value={creativeData.nextProjectDate} onChange={(e) => onCreativeChange('nextProjectDate', e.target.value)} placeholder="No Date" /></div>
+          <div style={{ position: 'absolute', top: '16px', right: '16px' }}><DatePicker value={creativeData.nextProjectDate} onChange={(v) => onCreativeChange('nextProjectDate', v)} placeholder="No date" style={{ width: '110px' }} /></div>
           <div className="health-card-header"><Clock size={16} color="var(--accent-orange)" /><span className="metric-label">Upcoming Project</span></div>
           <input className="metric-value" style={{ fontSize: '20px', background: 'none', border: 'none', width: '70%', color: 'white', marginTop: '8px' }} value={creativeData.nextProjectTitle} onChange={(e) => onCreativeChange('nextProjectTitle', e.target.value)} placeholder="Project Title" />
           <div style={{ marginTop: '12px', display: 'flex', gap: '4px' }}><div style={{ width: 4, height: 4, borderRadius: '2px', backgroundColor: 'var(--accent-orange)' }}></div><div style={{ width: 4, height: 4, borderRadius: '2px', backgroundColor: 'var(--accent-orange)', opacity: 0.5 }}></div><div style={{ width: 4, height: 4, borderRadius: '2px', backgroundColor: 'var(--accent-orange)', opacity: 0.2 }}></div></div>
         </div>
       </div>
       <div style={{ marginTop: '80px', position: 'relative', minHeight: '200px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ position: 'absolute', left: '-10px', top: '50%', transform: 'translateY(-50%) rotate(-90deg)', fontSize: '10px', letterSpacing: '12px', opacity: 0.15, color: 'white', fontWeight: '700', whiteSpace: 'nowrap' }}>{creativeGoal.toUpperCase()}</div>
-        <div style={{ paddingLeft: '40px', borderLeft: '1px solid rgba(255,255,255,0.05)' }}>
-          <motion.p initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ fontSize: '32px', fontFamily: 'Georgia, serif', fontStyle: 'italic', lineHeight: '1.2', background: 'linear-gradient(to right, #fff 0%, var(--accent-orange) 50%, var(--accent-purple) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontWeight: '300', maxWidth: '90%' }}>
+        <div style={{ paddingLeft: '0px', borderLeft: 'none' }}>
+          <motion.p initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ fontSize: '30px', fontFamily: "'Bricolage Grotesque', sans-serif", fontStyle: 'italic', lineHeight: '1.25', background: 'linear-gradient(to right, #fff 0%, var(--accent-orange) 50%, var(--accent-purple) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontWeight: '700', maxWidth: '90%' }}>
             {getDailyQuote().text}
             <motion.span animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 2 }} style={{ color: 'var(--accent-orange)', marginLeft: '8px', WebkitTextFillColor: 'var(--accent-orange)' }}>•</motion.span>
           </motion.p>
@@ -248,11 +247,11 @@ const SettingsPage = ({ goals, onGoalChange, workoutProgram, onWorkoutChange, fi
         </button>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        {/* Spotify + TikTok — auto-synced */}
         {[
-          { key: 'spotify', label: 'Spotify', color: '#1DB954', placeholder: 'https://open.spotify.com/artist/...' },
-          { key: 'tiktok', label: 'TikTok', color: '#ffffff', placeholder: 'https://www.tiktok.com/@...' },
-          { key: 'instagram', label: 'Instagram', color: '#E1306C', placeholder: 'https://www.instagram.com/...' },
-        ].map(({ key, label, color, placeholder }) => (
+          { key: 'spotify', color: '#1DB954', placeholder: 'https://open.spotify.com/artist/...' },
+          { key: 'tiktok', color: '#ffffff', placeholder: 'https://www.tiktok.com/@...' },
+        ].map(({ key, color, placeholder }) => (
           <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
             <input
@@ -286,11 +285,11 @@ const SettingsPage = ({ goals, onGoalChange, workoutProgram, onWorkoutChange, fi
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <span className="metric-label" style={{ fontSize: '9px', opacity: 0.4 }}>Start Date</span>
-            <input
-              type="date"
+            <DatePicker
               value={workoutProgram.startDate}
-              onChange={(e) => onWorkoutChange('startDate', e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.04)', color: 'white', fontSize: '12px', colorScheme: 'dark' }}
+              onChange={(v) => onWorkoutChange('startDate', v)}
+              placeholder="Pick start date"
+              style={{ width: '100%' }}
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -335,7 +334,7 @@ const SettingsPage = ({ goals, onGoalChange, workoutProgram, onWorkoutChange, fi
             <span className="metric-label" style={{ fontSize: '9px', opacity: 0.4 }}>Milestone 0{index + 1}</span>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
               <input className="glass" style={{ border: 'none', padding: '12px', borderRadius: '12px', color: 'white', fontSize: '13px' }} value={goal.text} onChange={(e) => onGoalChange(index, 'text', e.target.value)} placeholder="Objective" />
-              <input type="date" className="glass" style={{ border: 'none', padding: '12px', borderRadius: '12px', color: 'white', fontSize: '11px', appearance: 'none', WebkitAppearance: 'none' }} value={goal.dueDate} onChange={(e) => onGoalChange(index, 'dueDate', e.target.value)} />
+              <DatePicker value={goal.dueDate} onChange={(v) => onGoalChange(index, 'dueDate', v)} placeholder="Due date" style={{ width: '100%' }} />
             </div>
           </div>
         ))}
@@ -407,12 +406,29 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
 
       {/* Top wordmark */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }}
-        style={{ padding: '64px 40px 0', position: 'relative', zIndex: 1 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'linear-gradient(135deg, var(--accent-orange), var(--accent-purple))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 20px rgba(255,126,0,0.4)' }}>
-            <Target size={18} color="white" />
-          </div>
-          <span style={{ fontSize: '20px', fontWeight: '800', letterSpacing: '-0.5px', color: 'white' }}>Kinetic</span>
+        style={{ padding: '64px 40px 32px', position: 'relative', zIndex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <svg width="38" height="38" viewBox="0 0 60 60" fill="none">
+            <defs>
+              <linearGradient id="lgk" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ff7e00" stopOpacity="0.3"/>
+                <stop offset="50%" stopColor="#ff7e00"/>
+                <stop offset="100%" stopColor="#ff7e00" stopOpacity="0.3"/>
+              </linearGradient>
+              <linearGradient id="lgp" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#9d00ff"/>
+                <stop offset="50%" stopColor="#9d00ff" stopOpacity="0.3"/>
+                <stop offset="100%" stopColor="#9d00ff"/>
+              </linearGradient>
+            </defs>
+            {/* glow layers */}
+            <path d="M 4 20 C 20 48, 40 48, 56 20" stroke="#9d00ff" strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.1"/>
+            <path d="M 4 40 C 20 12, 40 12, 56 40" stroke="#ff7e00" strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.1"/>
+            {/* main strokes */}
+            <path d="M 4 20 C 20 48, 40 48, 56 20" stroke="url(#lgp)" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
+            <path d="M 4 40 C 20 12, 40 12, 56 40" stroke="url(#lgk)" strokeWidth="2.8" fill="none" strokeLinecap="round"/>
+          </svg>
+          <span style={{ fontSize: '22px', fontWeight: '800', letterSpacing: '-0.5px', color: 'white', fontFamily: "'Bricolage Grotesque', sans-serif" }}>Kinetic</span>
         </div>
       </motion.div>
 
@@ -424,8 +440,8 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
           {step === 'phone' && (
             <motion.div key="phone" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: [0.4,0,0.2,1] }}
               style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-orange)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>Welcome</p>
-              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px' }}>What's your<br />number?</h1>
+              <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-orange)', letterSpacing: '4px', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.8 }}>Welcome</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px', fontFamily: "'Bricolage Grotesque', sans-serif" }}>What's your<br />number?</h1>
               <div style={{ position: 'relative', marginBottom: '16px' }}>
                 <input
                   type="tel" placeholder="+1 (555) 000-0000" value={phone}
@@ -445,8 +461,8 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
           {(step === 'otp') && (
             <motion.div key="otp" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: [0.4,0,0.2,1] }}
               style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-orange)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>Verify</p>
-              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '12px' }}>Enter the<br />code.</h1>
+              <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-orange)', letterSpacing: '4px', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.8 }}>Verify</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '12px', fontFamily: "'Bricolage Grotesque', sans-serif" }}>Enter the<br />code.</h1>
               <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.35)', marginBottom: '48px' }}>Sent to {phone}</p>
               {/* Dot display */}
               <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
@@ -497,7 +513,7 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
                 </div>
               </div>
 
-              <h1 style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1.5px', color: 'white', marginBottom: '12px' }}>
+              <h1 style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1.5px', color: 'white', marginBottom: '12px', fontFamily: "'Bricolage Grotesque', sans-serif" }}>
                 {faceIdSuccess ? 'Verified.' : faceIdError ? 'Try again.' : biometryLabel}
               </h1>
               <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.3)', marginBottom: '40px' }}>
@@ -516,8 +532,8 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
           {step === 'pin' && (
             <motion.div key="pin" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }}
               style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--accent-purple)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: '12px' }}>PIN</p>
-              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px' }}>Enter your<br />access code.</h1>
+              <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-purple)', letterSpacing: '4px', textTransform: 'uppercase', marginBottom: '16px', opacity: 0.8 }}>PIN</p>
+              <h1 style={{ fontSize: '44px', fontWeight: '800', letterSpacing: '-2px', lineHeight: 1.05, color: 'white', marginBottom: '48px', fontFamily: "'Bricolage Grotesque', sans-serif" }}>Enter your<br />access code.</h1>
               <div style={{ display: 'flex', gap: '16px', marginBottom: '40px' }}>
                 {[0,1,2,3].map(i => (
                   <motion.div key={i}
@@ -626,14 +642,13 @@ function App() {
     const saved = localStorage.getItem('kinetic_social_links');
     return saved ? JSON.parse(saved) : {
       spotify: 'https://open.spotify.com/artist/5KhRYxLxx3LW7sfhSQMrvo',
-      tiktok: 'https://www.tiktok.com/@austinweatherhead',
-      instagram: 'https://www.instagram.com/austinweatherhead/'
+      tiktok: 'https://www.tiktok.com/@austinweatherhead'
     };
   });
   const [isSyncingSocial, setIsSyncingSocial] = useState(false);
   const [socialSyncStatus, setSocialSyncStatus] = useState(() => {
     const saved = localStorage.getItem('kinetic_social_status');
-    return saved ? JSON.parse(saved) : { spotify: null, tiktok: null, instagram: null };
+    return saved ? JSON.parse(saved) : { spotify: null, tiktok: null };
   });
 
   useEffect(() => { localStorage.setItem('kinetic_goals', JSON.stringify(goals)); }, [goals]);
@@ -692,23 +707,21 @@ function App() {
 
   // ── Social Scrape ──
   const fetchSocialData = async (links = socialLinks) => {
-    if (!links.spotify && !links.tiktok && !links.instagram) return;
+    if (!links.spotify && !links.tiktok) return;
     setIsSyncingSocial(true);
-    const [spotifyResult, tiktokResult, instagramResult] = await Promise.all([
+    const [spotifyResult, tiktokResult] = await Promise.all([
       fetchSpotifyData(links.spotify),
       fetchTikTokData(links.tiktok),
-      fetchInstagramData(links.instagram),
     ]);
     const status = {
       spotify: links.spotify ? (spotifyResult ? 'ok' : 'fail') : null,
       tiktok: links.tiktok ? (tiktokResult ? 'ok' : 'fail') : null,
-      instagram: links.instagram ? (instagramResult ? 'ok' : 'fail') : null,
     };
     setSocialSyncStatus(status);
     localStorage.setItem('kinetic_social_status', JSON.stringify(status));
     const updates = {};
     if (spotifyResult?.monthlyListeners) updates.listeners = spotifyResult.monthlyListeners;
-    const totalFollowers = (tiktokResult?.followerCount || 0) + (instagramResult?.followerCount || 0);
+    const totalFollowers = tiktokResult?.followerCount || 0;
     if (totalFollowers > 0) {
       const fmt = (n) => n >= 1_000_000 ? (n/1_000_000).toFixed(1)+'M' : n >= 1_000 ? (n/1_000).toFixed(1)+'K' : n.toLocaleString();
       updates.followers = fmt(totalFollowers);

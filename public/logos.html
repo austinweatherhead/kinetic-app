@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kinetic — Dual Curve tuning</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #050505; font-family: -apple-system, system-ui, sans-serif; padding: 60px 48px 100px; }
+    h1 { color: white; font-size: 26px; font-weight: 800; letter-spacing: -1px; margin-bottom: 6px; }
+    .sub { color: rgba(255,255,255,0.25); font-size: 13px; margin-bottom: 64px; }
+    .row { display: flex; gap: 40px; flex-wrap: wrap; margin-bottom: 80px; align-items: flex-end; }
+    .logo-item { display: flex; flex-direction: column; align-items: center; gap: 18px; cursor: pointer; }
+    .logo-wrap {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 44px;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.02);
+      transition: all 0.25s ease;
+    }
+    .logo-item:hover .logo-wrap {
+      border-color: rgba(255,126,0,0.2);
+      background: rgba(255,126,0,0.03);
+      transform: translateY(-6px);
+      box-shadow: 0 28px 56px rgba(0,0,0,0.6);
+    }
+    .name { color: white; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .desc { color: rgba(255,255,255,0.22); font-size: 10px; text-align: center; line-height: 1.7; max-width: 130px; }
+    .label { color: rgba(255,255,255,0.15); font-size: 10px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  </style>
+</head>
+<body>
+<div style="max-width: 900px">
+
+  <h1>Dual Curve — gentleness scale</h1>
+  <p class="sub">Left = current (steep). Right = very gentle. Pick your sweet spot.</p>
+
+  <div class="row" style="margin-bottom: 100px; align-items: flex-end; gap: 20px;">
+
+    <!-- Current — steep/exponential for reference -->
+    <div class="logo-item" style="opacity:0.45">
+      <div class="logo-wrap" style="width:120px;height:120px">
+        <svg width="80" height="80" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="r0k" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="r0p" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M 4 6  C 4 54, 56 54, 56 6"  stroke="url(#r0p)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M 4 54 C 4 6,  56 6,  56 54" stroke="url(#r0k)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name" style="color:rgba(255,255,255,0.3)">Current</div>
+      <div class="desc">Too steep</div>
+    </div>
+
+    <!-- Arrow -->
+    <div style="color:rgba(255,255,255,0.15); font-size:20px; padding-bottom:60px">→</div>
+
+    <!-- Step 1: Slightly less extreme -->
+    <div class="logo-item">
+      <div class="logo-wrap" style="width:140px;height:140px">
+        <svg width="96" height="96" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="r1k" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="r1p" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Endpoints pulled in from corners, curves less sharp -->
+          <path d="M 4 12 C 10 50, 50 50, 56 12" stroke="url(#r1p)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M 4 48 C 10 10, 50 10, 56 48" stroke="url(#r1k)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">A</div>
+      <div class="desc">Slightly gentler, endpoints pulled in</div>
+    </div>
+
+    <!-- Step 2: More sine-like — control points moved inward -->
+    <div class="logo-item">
+      <div class="logo-wrap" style="width:150px;height:150px">
+        <svg width="104" height="104" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="r2k" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="r2p" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Sine-like: control points are inward, flatter at ends -->
+          <path d="M 4 16 C 18 50, 42 50, 56 16" stroke="url(#r2p)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M 4 44 C 18 10, 42 10, 56 44" stroke="url(#r2k)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">B ✦</div>
+      <div class="desc">Sine-like — smooth, flat entry and exit</div>
+    </div>
+
+    <!-- Step 3: Very gentle — almost flat wave -->
+    <div class="logo-item">
+      <div class="logo-wrap" style="width:140px;height:140px">
+        <svg width="96" height="96" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="r3k" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="r3p" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Very flat — curves barely swing -->
+          <path d="M 4 20 C 20 48, 40 48, 56 20" stroke="url(#r3p)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M 4 40 C 20 12, 40 12, 56 40" stroke="url(#r3k)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">C</div>
+      <div class="desc">Very gentle wave, wide X</div>
+    </div>
+
+    <!-- Arrow -->
+    <div style="color:rgba(255,255,255,0.15); font-size:20px; padding-bottom:60px">→</div>
+
+    <!-- Step 4: Flattest — nearly straight lines with slight bow -->
+    <div class="logo-item" style="opacity:0.5">
+      <div class="logo-wrap" style="width:120px;height:120px">
+        <svg width="80" height="80" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="r4k" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="r4p" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M 4 24 C 22 44, 38 44, 56 24" stroke="url(#r4p)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M 4 36 C 22 16, 38 16, 56 36" stroke="url(#r4k)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">Too flat</div>
+      <div class="desc">Loses the X</div>
+    </div>
+
+  </div>
+
+  <!-- B at big size -->
+  <div class="label">B — full size</div>
+  <div style="display:flex; gap:48px; align-items:center; flex-wrap:wrap;">
+
+    <!-- 200px -->
+    <div class="logo-item">
+      <div class="logo-wrap" style="width:200px;height:200px; border-radius:60px">
+        <svg width="140" height="140" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="bigk" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.25"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.25"/>
+            </linearGradient>
+            <linearGradient id="bigp" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Glow -->
+          <path d="M 4 16 C 18 50, 42 50, 56 16" stroke="#9d00ff" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.07"/>
+          <path d="M 4 44 C 18 10, 42 10, 56 44" stroke="#ff7e00" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.07"/>
+          <!-- Strokes -->
+          <path d="M 4 16 C 18 50, 42 50, 56 16" stroke="url(#bigp)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M 4 44 C 18 10, 42 10, 56 44" stroke="url(#bigk)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">200px</div>
+    </div>
+
+    <!-- with wordmark -->
+    <div class="logo-item">
+      <div style="display:flex; align-items:center; gap:18px;">
+        <svg width="52" height="52" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="wmk" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.25"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.25"/>
+            </linearGradient>
+            <linearGradient id="wmp" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M 4 16 C 18 50, 42 50, 56 16" stroke="url(#wmp)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M 4 44 C 18 10, 42 10, 56 44" stroke="url(#wmk)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <span style="color:white; font-size:32px; font-weight:800; letter-spacing:-1px;">Kinetic</span>
+      </div>
+      <div class="name" style="margin-top:8px">With wordmark</div>
+    </div>
+
+    <!-- App icon: mark inside rounded square -->
+    <div class="logo-item">
+      <div style="width:100px;height:100px; border-radius:24px; background:linear-gradient(135deg,#0d0d0d,#1a0a00); display:flex;align-items:center;justify-content:center; box-shadow: 0 0 40px rgba(255,126,0,0.15);">
+        <svg width="64" height="64" viewBox="0 0 60 60" fill="none">
+          <defs>
+            <linearGradient id="ick" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#ff7e00" stop-opacity="0.3"/>
+              <stop offset="50%" stop-color="#ff7e00"/>
+              <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="icp" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%"  stop-color="#9d00ff"/>
+              <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#9d00ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M 4 16 C 18 50, 42 50, 56 16" stroke="url(#icp)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <path d="M 4 44 C 18 10, 42 10, 56 44" stroke="url(#ick)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name">App icon</div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>

@@ -131,24 +131,93 @@ export const fetchTikTokData = async (url) => {
   }
 };
 
+// Fetch with a timeout so Instagram hangs don't block the app
+const fetchWithTimeout = (url, ms = 8000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
+const parseIgFollowers = (html) => {
+  // "edge_followed_by":{"count":XXXX}
+  const edge = html.match(/"edge_followed_by"\s*:\s*\{"count"\s*:\s*(\d+)/);
+  if (edge) return parseInt(edge[1], 10);
+  // "follower_count":XXXX
+  const fc = html.match(/"follower_count"\s*:\s*(\d+)/);
+  if (fc) return parseInt(fc[1], 10);
+  // og:description "X Followers"
+  const og = html.match(/property="og:description"\s+content="([^"]*)"/i)
+           || html.match(/content="([^"]*)"\s+property="og:description"/i);
+  if (og) {
+    const fm = og[1].match(/([\d,.]+[KkMm]?)\s+Followers/i);
+    if (fm) {
+      const raw = fm[1].replace(/,/g, '');
+      return Math.round(parseFloat(raw) * (/[kK]/.test(raw) ? 1000 : /[mM]/.test(raw) ? 1_000_000 : 1));
+    }
+  }
+  // JSON-LD interactionStatistic
+  const ldm = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  if (ldm) {
+    try {
+      const ld = JSON.parse(ldm[1]);
+      const s = (Array.isArray(ld.interactionStatistic) ? ld.interactionStatistic : [])
+        .find(x => String(x.interactionType).includes('Follow'));
+      if (s?.userInteractionCount) return s.userInteractionCount;
+    } catch (_) {}
+  }
+  return null;
+};
+
 /**
- * Scrapes Instagram profile page for follower count.
- * Parses the og:description meta tag: "X Followers, Y Following, Z Posts"
+ * Fetches Instagram follower count.
+ * Tries multiple strategies with a timeout on each to avoid hanging.
  */
 export const fetchInstagramData = async (url) => {
   if (!url) return null;
+
+  const usernameMatch = url.match(/instagram\.com\/([^/?#]+)/);
+  if (!usernameMatch) return null;
+  const username = usernameMatch[1].replace(/\/$/, '');
+
+  // ── Strategy 1: picuki.com public viewer ──
   try {
-    const res = await fetch(CORS_PROXY + encodeURIComponent(url));
+    const res = await fetchWithTimeout(ALLORIGINS_PROXY + encodeURIComponent(`https://www.picuki.com/profile/${username}`));
     const html = await res.text();
-    const m = html.match(/content="([^"]*?)([\d,.]+[KkMm]?)\s+Followers/i);
-    if (m) {
-      const raw = m[2].replace(/,/g, '');
-      const n = parseFloat(raw) * (/[kK]/.test(raw) ? 1000 : /[mM]/.test(raw) ? 1_000_000 : 1);
-      return { followerCount: Math.round(n), formatted: formatCount(Math.round(n)) };
+    // picuki shows follower count in <span class="profile-info-number">...</span>
+    const blocks = [...html.matchAll(/<span[^>]*class="[^"]*profile-info-number[^"]*"[^>]*>([\s\S]*?)<\/span>/gi)];
+    if (blocks.length >= 1) {
+      const raw = blocks[0][1].replace(/[^\d.KkMm]/g, '').trim();
+      if (raw) {
+        const n = parseFloat(raw) * (/[kK]/.test(raw) ? 1000 : /[mM]/.test(raw) ? 1_000_000 : 1);
+        if (!isNaN(n)) return { followerCount: Math.round(n), formatted: formatCount(Math.round(n)) };
+      }
     }
-    return null;
-  } catch (e) {
-    console.warn('Instagram scrape error:', e);
-    return null;
-  }
+    // Also try generic number after "followers" text in picuki
+    const fm = html.match(/([\d,.]+[KkMm]?)\s*<\/[^>]+>\s*<[^>]+>\s*Followers/i)
+             || html.match(/Followers[\s\S]{0,30}?>([\d,.]+[KkMm]?)</i);
+    if (fm) {
+      const raw = fm[1].replace(/,/g, '');
+      const n = parseFloat(raw) * (/[kK]/.test(raw) ? 1000 : /[mM]/.test(raw) ? 1_000_000 : 1);
+      if (!isNaN(n)) return { followerCount: Math.round(n), formatted: formatCount(Math.round(n)) };
+    }
+  } catch (_) {}
+
+  // ── Strategy 2: allorigins on Instagram profile page ──
+  try {
+    const res = await fetchWithTimeout(ALLORIGINS_PROXY + encodeURIComponent(url));
+    const html = await res.text();
+    const count = parseIgFollowers(html);
+    if (count != null) return { followerCount: count, formatted: formatCount(count) };
+  } catch (_) {}
+
+  // ── Strategy 3: corsproxy on Instagram profile page ──
+  try {
+    const res = await fetchWithTimeout(CORS_PROXY + encodeURIComponent(url));
+    const html = await res.text();
+    const count = parseIgFollowers(html);
+    if (count != null) return { followerCount: count, formatted: formatCount(count) };
+  } catch (_) {}
+
+  console.warn('Instagram: all strategies failed for', username);
+  return null;
 };
