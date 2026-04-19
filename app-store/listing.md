@@ -55,7 +55,7 @@ https://austinweatherhead.com
 https://austinweatherhead.com
 
 ## Privacy Policy URL
-(set after hosting — see privacy-policy.html)
+https://austinweatherhead.github.io/kinetic-app/app-store/privacy-policy.html
 
 ---
 
