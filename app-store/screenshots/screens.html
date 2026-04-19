@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+  :root {
+    --bg: #050505;
+    --orange: #ff7e00;
+    --purple: #9d00ff;
+    --blue: #0084ff;
+  }
+  body { background: #1a1a2e; display:flex; flex-wrap:wrap; gap:40px; padding:40px; font-family:'DM Sans',sans-serif; }
+
+  .screen {
+    width: 430px;
+    height: 932px;
+    background: var(--bg);
+    border-radius: 52px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+
+  /* Nebula background */
+  .nebula {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 80% 20%, rgba(157,0,255,0.18) 0%, transparent 50%),
+      radial-gradient(circle at 20% 80%, rgba(0,132,255,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(255,126,0,0.06) 0%, transparent 60%);
+  }
+
+  /* Status bar */
+  .status { height:54px; display:flex; justify-content:space-between; align-items:center; padding:16px 28px 0; }
+  .status-time { font-size:15px; font-weight:600; color:white; font-family:'DM Sans',sans-serif; }
+  .status-icons { display:flex; gap:6px; align-items:center; }
+  .status-icons span { font-size:12px; color:white; opacity:0.9; }
+
+  /* Dynamic island */
+  .island { width:120px; height:34px; background:#000; border-radius:20px; position:absolute; top:12px; left:50%; transform:translateX(-50%); }
+
+  /* Content */
+  .content { padding: 20px 28px 120px; height:100%; overflow:hidden; }
+
+  .eyebrow { font-size:11px; font-weight:600; color:var(--orange); letter-spacing:3px; text-transform:uppercase; margin-bottom:10px; font-family:'DM Sans',sans-serif; }
+  .page-title { font-size:48px; font-weight:800; letter-spacing:-2px; color:white; margin-bottom:6px; font-family:'Bricolage Grotesque',sans-serif; line-height:1; }
+  .page-sub { font-size:12px; font-weight:600; color:rgba(255,255,255,0.3); letter-spacing:2px; text-transform:uppercase; margin-bottom:32px; }
+
+  .card {
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:24px;
+    padding:22px;
+    margin-bottom:16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.04) 0%,transparent 100%); pointer-events:none; }
+
+  .metric-label { font-size:10px; font-weight:600; color:rgba(255,255,255,0.4); text-transform:uppercase; letter-spacing:1.5px; font-family:'DM Sans',sans-serif; }
+  .metric-value { font-size:28px; font-weight:700; color:white; font-family:'Bricolage Grotesque',sans-serif; letter-spacing:-0.5px; margin-top:6px; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; }
+  .grid2 .card { margin-bottom:0; }
+
+  .icon-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .icon-dot { width:8px; height:8px; border-radius:50%; }
+
+  /* Goal cards */
+  .goal-card {
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:28px;
+    padding:22px 22px 22px 18px;
+    margin-bottom:14px;
+    display:flex; align-items:center; gap:16px;
+  }
+  .goal-num { font-size:28px; font-weight:800; color:white; opacity:0.1; font-family:'Bricolage Grotesque',sans-serif; width:44px; }
+  .goal-text { font-size:17px; font-weight:400; color:rgba(255,255,255,0.92); line-height:1.2; flex:1; }
+  .goal-date { font-size:8px; background:rgba(255,126,0,0.15); color:var(--orange); padding:4px 10px; border-radius:12px; font-weight:600; letter-spacing:0.5px; position:absolute; top:16px; right:16px; }
+
+  /* Progress bar */
+  .progress-wrap { width:100%; height:6px; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--orange),var(--purple)); border-radius:3px; box-shadow:0 0 10px rgba(255,126,0,0.4); }
+
+  /* Nav bar */
+  .nav {
+    position:absolute; bottom:32px; left:24px; right:24px;
+    height:70px; border-radius:35px;
+    background:rgba(15,15,15,0.5);
+    backdrop-filter:blur(30px);
+    border:1px solid rgba(255,255,255,0.05);
+    display:flex; justify-content:space-around; align-items:center;
+    padding:0 10px;
+  }
+  .nav-item { width:48px; height:48px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+  .nav-item.active { background:rgba(255,255,255,0.09); box-shadow:0 0 20px rgba(157,0,255,0.3); }
+  .nav-icon { font-size:22px; opacity:0.4; }
+  .nav-item.active .nav-icon { opacity:1; }
+
+  /* Wordmark */
+  .wordmark { display:flex; align-items:center; gap:12px; }
+  .wordmark-text { font-size:26px; font-weight:800; color:white; font-family:'Bricolage Grotesque',sans-serif; letter-spacing:-0.5px; }
+
+  /* Health specific */
+  .health-big { font-size:52px; font-weight:800; color:white; font-family:'Bricolage Grotesque',sans-serif; letter-spacing:-2px; }
+
+  /* Finance specific */
+  .finance-ratio-label { font-size:10px; color:rgba(255,255,255,0.35); letter-spacing:1px; text-transform:uppercase; font-family:'DM Sans',sans-serif; }
+  .ratio-bar-wrap { width:100%; height:5px; background:rgba(255,255,255,0.04); border-radius:3px; overflow:hidden; margin-top:8px; }
+
+  /* Creative/quote */
+  .quote-text { font-size:32px; font-weight:700; font-style:italic; font-family:'Bricolage Grotesque',sans-serif; line-height:1.25;
+    background:linear-gradient(to right,#fff 0%,var(--orange) 50%,var(--purple) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .quote-author { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-top:16px; }
+
+  /* Login screen */
+  .login-bg { position:absolute; inset:0; background:#050505; }
+  .orb1 { position:absolute; top:-10%; right:-15%; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle,rgba(157,0,255,0.28) 0%,transparent 70%); filter:blur(40px); }
+  .orb2 { position:absolute; bottom:10%; left:-20%; width:380px; height:380px; border-radius:50%; background:radial-gradient(circle,rgba(255,126,0,0.2) 0%,transparent 70%); filter:blur(50px); }
+  .login-content { position:relative; z-index:1; padding:72px 44px 0; }
+  .login-mid { position:relative; z-index:1; padding:0 44px; margin-top:120px; }
+  .login-h1 { font-size:52px; font-weight:800; letter-spacing:-2.5px; color:white; line-height:1.0; font-family:'Bricolage Grotesque',sans-serif; }
+  .login-step { font-size:11px; font-weight:700; color:var(--orange); letter-spacing:4px; text-transform:uppercase; margin-bottom:18px; opacity:0.85; }
+  .login-input-line { width:100%; height:2px; background:linear-gradient(90deg,var(--orange),var(--purple)); border-radius:2px; margin-top:4px; }
+  .login-input-text { font-size:30px; font-weight:600; color:white; font-family:'DM Sans',sans-serif; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.15); width:100%; }
+  .login-hint { font-size:12px; color:rgba(255,255,255,0.25); margin-top:16px; letter-spacing:0.3px; }
+  .login-btn { width:100%; padding:22px; background:linear-gradient(135deg,var(--orange),var(--purple)); border-radius:22px; color:white; font-weight:700; font-size:15px; letter-spacing:2px; text-align:center; box-shadow:0 8px 40px rgba(255,126,0,0.35); font-family:'DM Sans',sans-serif; }
+
+  /* SVG logo */
+  .logo-svg { width:42px; height:42px; }
+
+  /* Glow dots */
+  .live-dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-left:auto; }
+
+  /* Caption overlay at bottom of each screen frame */
+  .caption { position:absolute; bottom:116px; left:0; right:0; text-align:center; }
+  .caption-inner { display:inline-block; background:rgba(255,126,0,0.12); border:1px solid rgba(255,126,0,0.25); border-radius:20px; padding:8px 20px; }
+  .caption-text { font-size:13px; font-weight:600; color:var(--orange); letter-spacing:0.5px; font-family:'DM Sans',sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SCREEN 1: LOGIN ═══════════════════════════════ -->
+<div class="screen" id="s1">
+  <div class="login-bg">
+    <div class="orb1"></div>
+    <div class="orb2"></div>
+  </div>
+  <div class="island"></div>
+  <div class="login-content">
+    <div class="wordmark">
+      <svg class="logo-svg" viewBox="0 0 60 60" fill="none">
+        <defs>
+          <linearGradient id="lgk1" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ff7e00" stop-opacity="0.3"/>
+            <stop offset="50%" stop-color="#ff7e00"/>
+            <stop offset="100%" stop-color="#ff7e00" stop-opacity="0.3"/>
+          </linearGradient>
+          <linearGradient id="lgp1" x1="2" y1="30" x2="58" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#9d00ff"/>
+            <stop offset="50%" stop-color="#9d00ff" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#9d00ff"/>
+          </linearGradient>
+        </defs>
+        <path d="M 4 20 C 20 48, 40 48, 56 20" stroke="#9d00ff" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.12"/>
+        <path d="M 4 40 C 20 12, 40 12, 56 40" stroke="#ff7e00" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.12"/>
+        <path d="M 4 20 C 20 48, 40 48, 56 20" stroke="url(#lgp1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 4 40 C 20 12, 40 12, 56 40" stroke="url(#lgk1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="wordmark-text">Kinetic</span>
+    </div>
+  </div>
+  <div class="login-mid">
+    <div class="login-step">WELCOME</div>
+    <h1 class="login-h1">Your personal<br/>OS awaits.</h1>
+    <div style="margin-top:52px;">
+      <div class="login-input-text" style="color:rgba(255,255,255,0.3)">+1 (555) 000-0000</div>
+      <div class="login-input-line"></div>
+      <div class="login-hint">Used only to verify your identity.</div>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:48px;left:44px;right:44px;z-index:1;">
+    <div class="login-btn">CONTINUE →</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SCREEN 2: GOALS ═══════════════════════════════ -->
+<div class="screen" id="s2">
+  <div class="nebula"></div>
+  <div class="island"></div>
+  <div class="status"><span class="status-time">9:41</span><div class="status-icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+  <div class="content" style="padding-top:16px;">
+    <div class="eyebrow">Saturday, April 18</div>
+    <div class="page-title">Kinetic</div>
+    <div class="page-sub">Milestone Tracker</div>
+
+    <div class="goal-card" style="position:relative;">
+      <div class="goal-num">01</div>
+      <div class="goal-text">Complete Kinetic OS Alpha v1.0</div>
+      <div class="goal-date">2026-05-01</div>
+      <div style="position:absolute;bottom:18px;left:78px;height:1px;width:200px;background:linear-gradient(90deg,transparent,rgba(255,126,0,0.3))"></div>
+    </div>
+    <div class="goal-card" style="position:relative;">
+      <div class="goal-num">02</div>
+      <div class="goal-text">Scale Investment Portfolio to $2.5M</div>
+      <div class="goal-date">2026-12-31</div>
+      <div style="position:absolute;bottom:18px;left:78px;height:1px;width:200px;background:linear-gradient(90deg,transparent,rgba(255,126,0,0.3))"></div>
+    </div>
+    <div class="goal-card" style="position:relative;">
+      <div class="goal-num">03</div>
+      <div class="goal-text">Launch 'Solaris' EP on Spotify</div>
+      <div class="goal-date">2026-06-15</div>
+      <div style="position:absolute;bottom:18px;left:78px;height:1px;width:200px;background:linear-gradient(90deg,transparent,rgba(255,126,0,0.3))"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active"><span class="nav-icon">⊙</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">♡</span></div>
+    <div class="nav-item"><span class="nav-icon">$</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:16px;">♪</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">⚙</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SCREEN 3: HEALTH ═══════════════════════════════ -->
+<div class="screen" id="s3">
+  <div class="nebula"></div>
+  <div class="island"></div>
+  <div class="status"><span class="status-time">9:41</span><div class="status-icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+  <div class="content" style="padding-top:16px;">
+    <div class="eyebrow">Vitality</div>
+    <div class="page-title">Health</div>
+    <div style="height:24px;"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="icon-row"><span style="font-size:16px;">🌙</span><span class="metric-label">Sleep</span></div>
+        <div class="metric-value" style="font-size:22px;">7h 45m</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="font-size:16px;">⚡</span><span class="metric-label">Steps</span></div>
+        <div class="metric-value" style="font-size:22px;">12,450</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="font-size:16px;">🔥</span><span class="metric-label">Calories</span></div>
+        <div class="metric-value" style="font-size:22px;">2,850</div>
+      </div>
+      <div class="card" style="border:1px solid rgba(157,0,255,0.4);box-shadow:0 0 15px rgba(157,0,255,0.1)">
+        <div class="icon-row"><span style="font-size:16px;">🏋️</span><span class="metric-label">Exercise</span></div>
+        <div class="metric-value" style="font-size:18px;">Surfing</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="font-size:16px;">🌬</span><span class="metric-label">Meditation</span></div>
+        <div class="metric-value" style="font-size:22px;">20m</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="font-size:16px;">⚖️</span><span class="metric-label">Weight</span></div>
+        <div class="metric-value" style="font-size:22px;">175 lbs</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px;">
+        <div><div class="metric-label">Program Progress</div><div style="font-size:18px;font-weight:700;color:white;font-family:'Bricolage Grotesque',sans-serif;margin-top:4px;">Macro V2</div></div>
+        <div style="text-align:right;"><div class="metric-label">Week</div><div style="font-size:18px;font-weight:700;color:var(--orange);font-family:'Bricolage Grotesque',sans-serif;">04 / 12</div></div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" style="width:33%"></div></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-item"><span class="nav-icon">⊙</span></div>
+    <div class="nav-item active"><span class="nav-icon" style="font-size:18px;">♡</span></div>
+    <div class="nav-item"><span class="nav-icon">$</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:16px;">♪</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">⚙</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SCREEN 4: FINANCE ═══════════════════════════════ -->
+<div class="screen" id="s4">
+  <div class="nebula"></div>
+  <div class="island"></div>
+  <div class="status"><span class="status-time">9:41</span><div class="status-icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+  <div class="content" style="padding-top:16px;">
+    <div class="eyebrow">Capital</div>
+    <div class="page-title">Finances</div>
+    <div style="height:24px;"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="icon-row"><span style="color:#00ff88;font-size:14px;">$</span><span class="metric-label">Net Worth</span></div>
+        <div class="metric-value" style="font-size:20px;">$1.25M</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="color:#0084ff;font-size:14px;">💧</span><span class="metric-label">Liquid NW</span></div>
+        <div class="metric-value" style="font-size:20px;">$420K</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="color:var(--orange);font-size:14px;">📈</span><span class="metric-label">Passive Income</span></div>
+        <div class="metric-value" style="font-size:20px;">$12.4K</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="color:#ff4444;font-size:14px;">🔥</span><span class="metric-label">Monthly Burn</span></div>
+        <div class="metric-value" style="font-size:20px;">$8.2K</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="color:var(--purple);font-size:14px;">🛡</span><span class="metric-label">Personal Debt</span></div>
+        <div class="metric-value" style="font-size:20px;color:#00ff88;">$0</div>
+      </div>
+      <div class="card">
+        <div class="icon-row"><span style="color:#00d4ff;font-size:14px;">⏱</span><span class="metric-label">Runway</span></div>
+        <div class="metric-value" style="font-size:20px;">51 mo</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="finance-ratio-label">Freedom Ratio</div>
+        <span style="font-size:18px;font-weight:700;color:#ffcc00;font-family:'Bricolage Grotesque',sans-serif;">151.2%</span>
+      </div>
+      <div class="ratio-bar-wrap"><div style="width:100%;height:100%;background:linear-gradient(90deg,#ffcc0088,#ffcc00);border-radius:3px;"></div></div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="finance-ratio-label">FIRE Ratio</div>
+        <span style="font-size:18px;font-weight:700;color:#ff00ff;font-family:'Bricolage Grotesque',sans-serif;">62.5%</span>
+      </div>
+      <div class="ratio-bar-wrap"><div style="width:62.5%;height:100%;background:linear-gradient(90deg,#ff00ff88,#ff00ff);border-radius:3px;"></div></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-item"><span class="nav-icon">⊙</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">♡</span></div>
+    <div class="nav-item active"><span class="nav-icon">$</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:16px;">♪</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">⚙</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SCREEN 5: CREATIVE ═══════════════════════════════ -->
+<div class="screen" id="s5">
+  <div class="nebula"></div>
+  <div class="island"></div>
+  <div class="status"><span class="status-time">9:41</span><div class="status-icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div></div>
+  <div class="content" style="padding-top:16px;">
+    <div class="eyebrow">Identity</div>
+    <div class="page-title">Music</div>
+    <div style="height:24px;"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="icon-row">
+          <span style="font-size:16px;color:#1DB954;">♪</span>
+          <span class="metric-label">Spotify</span>
+          <span class="live-dot" style="background:#1DB954;box-shadow:0 0 6px #1DB954;"></span>
+        </div>
+        <div class="metric-value" style="font-size:22px;">25</div>
+        <div class="metric-label" style="font-size:8px;opacity:0.4;margin-top:2px;">Monthly Listeners</div>
+      </div>
+      <div class="card">
+        <div class="icon-row">
+          <span style="font-size:16px;color:#00d4ff;">👤</span>
+          <span class="metric-label">Socials</span>
+          <span class="live-dot" style="background:#00d4ff;box-shadow:0 0 6px #00d4ff;"></span>
+        </div>
+        <div class="metric-value" style="font-size:22px;">2.5K</div>
+        <div class="metric-label" style="font-size:8px;opacity:0.4;margin-top:2px;">TikTok Followers</div>
+      </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(87,242,135,0.08));min-height:110px;">
+      <div style="position:absolute;top:14px;right:14px;"><span style="font-size:10px;background:rgba(255,126,0,0.15);color:var(--orange);padding:3px 10px;border-radius:10px;font-weight:600;letter-spacing:0.5px;font-family:'DM Sans',sans-serif;">2026-06-15</span></div>
+      <div class="icon-row"><span style="color:var(--orange);">⏱</span><span class="metric-label">Upcoming Project</span></div>
+      <div style="font-size:22px;font-weight:800;color:white;margin-top:8px;font-family:'Bricolage Grotesque',sans-serif;">Solaris EP</div>
+    </div>
+
+    <div style="margin-top:40px;padding-left:0;">
+      <div class="quote-text">"Art is a conversation between the artist and the universe."</div>
+      <div style="height:1px;width:60%;background:linear-gradient(90deg,var(--orange),transparent);margin-top:22px;opacity:0.3;"></div>
+      <div class="quote-author">Rick Rubin</div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-item"><span class="nav-icon">⊙</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">♡</span></div>
+    <div class="nav-item"><span class="nav-icon">$</span></div>
+    <div class="nav-item active"><span class="nav-icon" style="font-size:16px;">♪</span></div>
+    <div class="nav-item"><span class="nav-icon" style="font-size:18px;">⚙</span></div>
+  </div>
+</div>
+
+</body>
+</html>
