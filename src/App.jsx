@@ -473,9 +473,7 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
                   />
                 ))}
               </div>
-              <input type="password" value={pin} onChange={(e) => { setPin(e.target.value.slice(0,4)); if (e.target.value.length === 4) { setTimeout(() => handlePinSubmit(), 100); } }}
-                maxLength={4} style={{ position: 'absolute', opacity: 0, pointerEvents: 'auto', top: 0, left: 0 }} autoFocus />
-              <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.2)', marginBottom: '48px', letterSpacing: '0.3px' }}>Tap here then type your PIN</p>
+              <Numpad pin={pin} setPin={setPin} onSubmit={handlePinSubmit} />
             </motion.div>
           )}
 
@@ -543,8 +541,7 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
                   />
                 ))}
               </div>
-              <input type="password" value={pin} onChange={(e) => { const v = e.target.value.slice(0,4); setPin(v); if (v.length === 4) setTimeout(handlePinSubmit, 100); }}
-                maxLength={4} autoFocus style={{ width: '1px', height: '1px', opacity: 0, position: 'absolute' }} />
+              <Numpad pin={pin} setPin={setPin} onSubmit={handlePinSubmit} />
               {faceIdEnabled && (
                 <button onClick={() => { setPin(''); setStep('faceid'); }} style={{ padding: '0', border: 'none', background: 'none', color: 'rgba(255,255,255,0.3)', fontSize: '13px', cursor: 'pointer', textAlign: 'left' }}>
                   ← Use {biometryLabel} instead
@@ -583,10 +580,6 @@ const LoginFlow = ({ onLogin, faceIdEnabled }) => {
           )}
         </AnimatePresence>
 
-        {/* PIN numpad hint for OTP and PIN steps */}
-        {(step === 'otp' || step === 'pin') && (
-          <p style={{ textAlign: 'center', fontSize: '11px', color: 'rgba(255,255,255,0.15)', marginTop: '16px' }}>Tap above then use your keyboard</p>
-        )}
       </div>
     </div>
   );
@@ -611,6 +604,40 @@ const OnboardingFlow = ({ onComplete, goals, setGoals, setCreativeGoal, setFinan
     </motion.div>
   );
 };
+
+// ─── Numpad ───────────────────────────────────────────────
+function Numpad({ pin, setPin, onSubmit }) {
+  const handleKey = (val) => {
+    if (val === 'del') { setPin(p => p.slice(0, -1)); return; }
+    if (pin.length >= 4) return;
+    const next = pin + val;
+    setPin(next);
+    if (next.length === 4) setTimeout(() => onSubmit(), 80);
+  };
+  const btnStyle = (val) => ({
+    width: '72px', height: '72px', borderRadius: '50%', border: 'none',
+    background: val === 'del' ? 'transparent' : 'rgba(255,255,255,0.06)',
+    color: 'white', fontSize: val === 'del' ? '20px' : '24px',
+    fontWeight: '500', cursor: 'pointer', display: 'flex',
+    alignItems: 'center', justifyContent: 'center',
+    WebkitTapHighlightColor: 'transparent',
+    transition: 'background 0.15s',
+  });
+  const rows = [['1','2','3'],['4','5','6'],['7','8','9'],['','0','del']];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '24px' }}>
+      {rows.map((row, i) => (
+        <div key={i} style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
+          {row.map((k, j) => k === '' ? <div key={j} style={{ width: '72px', height: '72px' }} /> : (
+            <button key={j} style={btnStyle(k)} onPointerDown={(e) => { e.preventDefault(); handleKey(k); }}>
+              {k === 'del' ? '⌫' : k}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // ─── App (Root) ───────────────────────────────────────────
 function App() {
